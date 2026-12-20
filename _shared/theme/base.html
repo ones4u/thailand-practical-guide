@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESCRIPTION}}">
+<link rel="canonical" href="{{CANONICAL}}">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:site_name" content="{{SITE_NAME}}">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESCRIPTION}}">
+<meta property="og:type" content="{{OG_TYPE}}">
+<meta property="og:url" content="{{CANONICAL}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{TITLE}}">
+<meta name="twitter:description" content="{{DESCRIPTION}}">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/styles.css">
+<link rel="stylesheet" href="/assets/theme.css">
+<link rel="alternate" type="application/rss+xml" title="{{SITE_TITLE}} RSS" href="/feed.xml">
+{{EXTRA_HEAD}}
+</head>
+<body class="{{BODY_CLASS}}">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">
+      <img class="brand-mark" src="/assets/favicon.svg" alt="" width="30" height="30">
+      <span class="brand-text">{{LOGO}}</span>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+        {{NAV}}
+    </nav>
+  </div>
+</header>
+<main id="main" class="wrap">
+{{CONTENT}}
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <p class="footer-title">{{SITE_NAME}}</p>
+      <p class="footer-note">{{FOOTER_NOTE}}</p>
+    </div>
+    <nav class="footer-nav" aria-label="Footer">
+      <a href="/about/">About</a>
+      <a href="/contact/">Contact</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/affiliate-disclosure/">Affiliate disclosure</a>
+      <a href="/feed.xml">RSS</a>
+    </nav>
+  </div>
+  <div class="wrap footer-legal">
+    <p>© {{YEAR}} {{SITE_NAME}}. Written and edited independently. Contact: <a href="mailto:{{EMAIL}}">{{EMAIL}}</a></p>
+  </div>
+</footer>
+</body>
+</html>

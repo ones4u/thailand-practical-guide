@@ -1,0 +1,31 @@
+{
+  "name": "Thailand Practical Guide",
+  "initials": "TP",
+  "title": "Thailand Practical Guide — visas, Bangkok rail, QR payments and eSIMs",
+  "tagline": "Plain-English field guides for travellers and nomads in Thailand, checked against official sources.",
+  "description": "Original English guides for travellers to Thailand: DTV versus the 30-day visa exemption since 15 September 2026, TDAC and the approved 450-baht fee, Airport Rail Link, BTS and MRT fares, TAGTHAi Easy Pay QR payments and AIS/True/dtac tourist eSIMs — with official sources and a checked date.",
+  "author": "Thailand Practical Guide",
+  "email": "frise4u@gmail.com",
+  "domain": "ones4u.github.io/thailand-practical-guide",
+  "base_path": "/thailand-practical-guide",
+  "ga4_id": "",
+  "logo_text": "Thailand Practical Guide",
+  "eyebrow": "Bangkok · Visas · Rail · QR payments",
+  "headline": "Thailand entry and Bangkok transport, in one place.",
+  "subheadline": "The 30-day visa exemption that replaced the 60-day rule in September 2026, DTV, TDAC and the approved 450-baht fee; Airport Rail Link, BTS and MRT fares, tourist QR wallets and tourist eSIM prices — checked 21 December 2026.",
+  "footer_note": "Thailand Practical Guide is an independent, non-commercial test edition. It is not legal, immigration or tax advice. Fares, fees and entry rules change — confirm on the official page linked in each guide before you travel.",
+  "disclosure_short": "This site carries no advertising or affiliate links. It is funded by no one; see the affiliate disclosure.",
+  "colors": {
+    "accent": "#0f6b5c",
+    "accent_2": "#b7791f",
+    "paper": "#fcfdfb",
+    "surface": "#eef5f1",
+    "ink": "#15211d",
+    "muted": "#52645e",
+    "line": "#d5e3dc"
+  },
+  "nav_pages": [
+    {"slug": "about", "label": "About"},
+    {"slug": "contact", "label": "Contact"}
+  ]
+}

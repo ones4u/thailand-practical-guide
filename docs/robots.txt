@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ones4u.github.io/thailand-practical-guide/sitemap.xml
