@@ -47,7 +47,6 @@ What makes Thailand different from most countries is the handling of excess. The
 | Cigarettes | 200 sticks | Drop box |
 | Cigars / smoking tobacco | 250 g (combined with other tobacco) | Drop box |
 | Alcohol | 1 litre | Drop box |
-| Under-20 traveller | No allowance | Any alcohol or tobacco must be declared |
 
 ## 3. Cash: what to declare and what you can take out
 
