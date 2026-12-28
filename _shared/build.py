@@ -244,6 +244,348 @@ def reading_time(body: str) -> int:
     return max(1, round(len(body.split()) / 220))
 
 
+# --------------------------------------------------------------------------- #
+# SEO helpers: titles, descriptions, JSON-LD, related posts
+# --------------------------------------------------------------------------- #
+
+TITLE_LIMIT = 60          # <title> stays at or under this many characters
+TITLE_TOTAL_LIMIT = 65    # " | Site Name" suffix only if the whole title fits
+DESC_LIMIT = 155          # <meta name="description"> limit
+HEADLINE_LIMIT = 110      # schema.org headline suggestion
+DEFAULT_ROBOTS = "index, follow, max-image-preview:large"
+
+_TITLE_SEPARATORS = (": ", " — ", " – ", " | ", " - ", "; ", "? ", "! ", ". ")
+_DESC_SEPARATORS = ("; ", " — ", " – ", " | ", ": ", ", ")
+_TRAILING_WORDS = {
+    "and", "or", "with", "for", "of", "to", "in", "on", "the", "a", "an", "at", "by",
+    "from", "as", "vs", "but", "nor", "that", "which", "what", "when", "how", "is", "are",
+    "was", "were", "be", "into", "than", "then", "so", "its", "their", "our", "your", "this",
+    "these", "those", "every", "each", "no", "not", "more", "most", "less", "least", "only",
+    "also", "per", "over", "under", "after", "before", "about", "up", "out", "off", "all", "any",
+    "some", "such", "if", "yet", "while", "where", "who", "whose", "why", "whether", "because",
+    "until", "since", "during", "between", "among", "through", "across", "against", "toward",
+    "towards", "upon", "within", "without", "may", "can", "will", "would", "could", "should",
+}
+_PREPOSITIONS = {
+    "the", "a", "an", "of", "on", "in", "at", "to", "from", "by", "for", "than", "under",
+    "over", "above", "below", "around", "about", "after", "before", "until", "since", "into",
+    "per", "and", "or", "with", "between", "up", "out", "off", "as", "is", "are", "was",
+    "were", "some", "every", "each", "its", "their",
+}
+_NUMBER_WORDS = {"one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"}
+_DANGLING_CHARS = " \t,;:-–—|/·•&+=({\"'"
+
+
+def _is_numberish(token: str) -> bool:
+    token = token.strip("()")
+    if not token:
+        return False
+    if token.lower() in _NUMBER_WORDS:
+        return True
+    return bool(re.fullmatch(r"[£$€]?\d[\d,.]*%?", token))
+
+
+def _clean_tail(text: str) -> str:
+    """Strip dangling punctuation, unclosed brackets and trailing connector words."""
+    text = text.strip()
+    while True:
+        prev = text
+        text = text.rstrip(_DANGLING_CHARS).strip()
+        # an opening bracket that never closes is cut at the bracket
+        for op, cl in (("(", ")"), ("[", "]")):
+            if text.count(op) > text.count(cl):
+                text = text[: text.rfind(op)].rstrip()
+        # a trailing connector word ("... for", "... the") is dropped
+        m = re.search(r"([A-Za-z&+]+)$", text)
+        if m and m.group(1).lower() in _TRAILING_WORDS:
+            text = text[: m.start()].rstrip()
+            continue
+        # a bare number hanging off a preposition ("... on 2", "... the £60,000") is dropped
+        m = re.search(r"(\S+)\s+(\S+)$", text)
+        if m and _is_numberish(m.group(2)) and m.group(1).lower() in _PREPOSITIONS:
+            text = text[: m.start()].rstrip()
+            continue
+        if text == prev or not text:
+            break
+    return text
+
+
+def _smart_trim(text: str, limit: int) -> str:
+    """Trim to <= limit at a clause or word boundary; never mid-word or dangling."""
+    text = " ".join((text or "").split())
+    if len(text) <= limit:
+        return text
+    # 1) longest clause boundary that fits and is a useful hook (>= 25 chars)
+    best = ""
+    for sep in _TITLE_SEPARATORS:
+        idx = text.find(sep)
+        while idx != -1:
+            prefix = text[: idx + 1].strip() if sep[0] in "?!." else text[:idx].strip()
+            if 25 <= len(prefix) <= limit and len(prefix) > len(best):
+                best = prefix
+            idx = text.find(sep, idx + 1)
+    if best:
+        return _clean_tail(best)
+    # 2) word boundary
+    cut = text[: limit + 1]
+    if " " in cut:
+        cut = cut[: cut.rfind(" ")]
+    else:
+        cut = text[:limit]
+    stem = _clean_tail(cut)
+    # if the trim ends on a broken compound ("25% single-person", "a 5-week") or a bare
+    # number, fall back to a clean first clause when one exists, else drop that token
+    last = stem.split()[-1] if stem else ""
+    if last and ("-" in last or "–" in last or "—" in last or _is_numberish(last)):
+        for sep in _TITLE_SEPARATORS:
+            idx = text.find(sep)
+            while idx != -1:
+                prefix = text[: idx + 1].strip() if sep[0] in "?!." else text[:idx].strip()
+                if 15 <= len(prefix) <= limit:
+                    return _clean_tail(prefix)
+                idx = text.find(sep, idx + 1)
+        stem = _clean_tail(" ".join(stem.split()[:-1])) or stem
+    return stem or text[:limit].strip()
+
+
+def _smart_description(text: str, limit: int = DESC_LIMIT) -> str:
+    """Trim a summary to <= limit, preferring a sentence, then a clause, then a word."""
+    text = " ".join((text or "").split())
+    if len(text) <= limit:
+        return text
+    # 1) sentence boundary (keep the full stop)
+    best = 0
+    for m in re.finditer(r"[.!?](?=\s)", text[: limit + 1]):
+        if 60 <= m.end() <= limit:
+            best = m.end()
+    if best:
+        return text[:best].strip()
+    # 2) clause boundary
+    cut = 0
+    for sep in _DESC_SEPARATORS:
+        idx = text.find(sep)
+        while idx != -1:
+            if 60 <= idx <= limit and idx > cut:
+                cut = idx
+            idx = text.find(sep, idx + 1)
+    if cut:
+        stem = _clean_tail(text[:cut])
+        if stem and stem[-1] not in ".!?" and len(stem) + 1 <= limit:
+            stem += "."
+        if stem:
+            return stem
+    # 3) word boundary
+    chunk = text[: limit + 1]
+    chunk = chunk[: chunk.rfind(" ")] if " " in chunk else text[:limit]
+    stem = _clean_tail(chunk)
+    if stem and stem[-1] not in ".!?" and len(stem) < limit:
+        stem += "."
+    return stem or chunk.strip()
+
+
+def page_title(raw_title: str, site, allow_suffix: bool = True) -> str:
+    """Clean <title>: trim to 60 chars, add ' | Site Name' only when the total fits 65."""
+    base = _smart_trim(raw_title, TITLE_LIMIT)
+    suffix = f" | {site['name']}"
+    if allow_suffix and base and len(base) + len(suffix) <= TITLE_TOTAL_LIMIT:
+        return base + suffix
+    return base
+
+
+def page_description(doc, site) -> str:
+    """seo_desc front matter first, otherwise a clean <=155 char trim of description."""
+    seo = (doc.get("seo_desc") or "").strip()
+    if seo:
+        return _smart_description(seo, DESC_LIMIT)
+    desc = (doc.get("description") or "").strip()
+    return _smart_description(desc or site.get("description", ""), DESC_LIMIT)
+
+
+def jsonld_script(data) -> str:
+    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    return f'<script type="application/ld+json">{payload}</script>'
+
+
+def organization_node(site, origin) -> dict:
+    return {
+        "@type": "Organization",
+        "@id": f"{origin}/#organization",
+        "name": site["name"],
+        "url": f"{origin}/",
+        "logo": {"@type": "ImageObject", "url": f"{origin}/assets/favicon.svg"},
+            "email": site.get("email", ""),
+    }
+
+
+def website_node(site, origin) -> dict:
+    return {
+        "@type": "WebSite",
+        "@id": f"{origin}/#website",
+        "url": f"{origin}/",
+        "name": site["name"],
+        "description": site.get("description", ""),
+        "inLanguage": "en",
+        "publisher": {"@id": f"{origin}/#organization"},
+    }
+
+
+def breadcrumb_node(items) -> dict:
+    return {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": i, "name": name, "item": url}
+            for i, (name, url) in enumerate(items, start=1)
+        ],
+    }
+
+
+def home_jsonld(site, origin) -> str:
+    return jsonld_script({
+        "@context": "https://schema.org",
+        "@graph": [organization_node(site, origin), website_node(site, origin)],
+    })
+
+
+def post_jsonld(site, origin, post, url, headline, description, image) -> str:
+    published = post.get("date", "")
+    modified = post.get("date_modified") or post.get("updated") or published
+    return jsonld_script({
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "BlogPosting",
+                "@id": f"{url}#article",
+                "headline": headline,
+                "description": description,
+                "datePublished": published,
+                "dateModified": modified,
+                "inLanguage": "en",
+                "author": {
+                    "@type": "Organization",
+                    "name": site.get("author", site["name"]),
+                    "url": f"{origin}/",
+                },
+                "publisher": organization_node(site, origin),
+                "mainEntityOfPage": {"@type": "WebPage", "@id": url},
+                "image": {"@type": "ImageObject", "url": image, "width": 1200, "height": 630},
+                "url": url,
+                "isPartOf": {"@type": "Blog", "@id": f"{origin}/blog/#blog", "name": f"{site['name']} guides"},
+            },
+            breadcrumb_node([
+                ("Home", f"{origin}/"),
+                ("Guides", f"{origin}/blog/"),
+                (headline, url),
+            ]),
+        ],
+    })
+
+
+def page_jsonld(origin, url, name, description, crumbs) -> str:
+    return jsonld_script({
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebPage",
+                "@id": f"{url}#page",
+                "url": url,
+                "name": name,
+                "description": description,
+                "inLanguage": "en",
+                "isPartOf": {"@id": f"{origin}/#website"},
+            },
+            breadcrumb_node(crumbs),
+        ],
+    })
+
+
+def collection_jsonld(origin, url, name, description) -> str:
+    return jsonld_script({
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "CollectionPage",
+                "@id": f"{url}#page",
+                "url": url,
+                "name": name,
+                "description": description,
+                "inLanguage": "en",
+                "isPartOf": {"@id": f"{origin}/#website"},
+            },
+            breadcrumb_node([("Home", f"{origin}/"), ("Guides", url)]),
+        ],
+    })
+
+
+def related_posts(post, posts, limit: int = 3):
+    """2-3 posts sharing the most tags with this one; newest as fallback."""
+    tags = {t.strip().lower() for t in post.get("tags", []) if t.strip()}
+    scored = []
+    for p in posts:
+        if p["slug"] == post["slug"]:
+            continue
+        p_tags = {t.strip().lower() for t in p.get("tags", []) if t.strip()}
+        scored.append((len(tags & p_tags), p.get("date", ""), p["slug"], p))
+    scored.sort(key=lambda x: (x[0], x[1], x[2]), reverse=True)
+    picks = [x[3] for x in scored if x[0] > 0][:limit]
+    if len(picks) < 2:
+        for x in scored:
+            if len(picks) >= 2:
+                break
+            if all(x[3]["slug"] != y["slug"] for y in picks):
+                picks.append(x[3])
+    return picks
+
+
+def post_card(post, site):
+    tags = "".join(f'<span class="tag">{html.escape(t)}</span>' for t in post.get("tags", []))
+    return f"""
+      <article class="card">
+        <a class="card-link" href="/blog/{post['slug']}/">
+          <p class="card-meta"><time datetime="{post.get('date','')}">{pretty_date(post.get('date',''))}</time> · {reading_time(post['body'])} min read</p>
+          <h3>{html.escape(post['title'])}</h3>
+          <p>{html.escape(post.get('description',''))}</p>
+          <span class="card-more">Read the guide →</span>
+        </a>
+        <p class="tags">{tags}</p>
+      </article>"""
+
+
+def ebook_callout(site):
+    """Post-end callout for the site's companion ebook.
+
+    Rendered only when site.json carries an "ebook" object, so sites without
+    a matching book never show a card. Payhip is the primary button; a Gumroad
+    alternative is shown only when the book carries a Gumroad URL (the books
+    published on Payhip alone have no gumroad key).
+    """
+    book = site.get("ebook")
+    if not book:
+        return ""
+    esc = html.escape
+    specs = "".join(f"<li>{esc(s)}</li>" for s in book.get("specs", []))
+    specs_html = f'\n        <ul class="ebook-specs">{specs}</ul>' if specs else ""
+    price = book.get("price", "")
+    label = book.get("payhip_label") or (f"Buy on Payhip ({price})" if price else "Buy on Payhip")
+    alt_html = ""
+    if book.get("gumroad"):
+        alt_html = (
+            f'\n          <a class="ebook-alt" href="{esc(book["gumroad"], quote=True)}" rel="noopener">Also on Gumroad</a>'
+        )
+    note = book.get("note", "")
+    note_html = f'\n        <p class="ebook-note">{esc(note)}</p>' if note else ""
+    return f"""
+      <aside class="ebook-callout" aria-label="Companion ebook">
+        <p class="ebook-kicker">{esc(book.get('kicker', 'Companion ebook'))}</p>
+        <h2 class="ebook-title">{esc(book['title'])}</h2>
+        <p class="ebook-blurb">{esc(book.get('blurb', ''))}</p>{specs_html}
+        <p class="ebook-actions">
+          <a class="button ebook-buy" href="{esc(book['payhip'], quote=True)}" rel="noopener">{esc(label)}</a>{alt_html}
+        </p>{note_html}
+      </aside>"""
+
+
+
+
 def post_card(post, site):
     tags = "".join(f'<span class="tag">{html.escape(t)}</span>' for t in post.get("tags", []))
     return f"""
@@ -343,6 +685,9 @@ def build():
         'font-weight="700" fill="#ffffff">{}</text></svg>\n'.format(html.escape(site["name"]), accent, html.escape(initials)),
     )
 
+    og_image = f"{origin}/og-image.png"
+    og_image_alt = site.get("og_image_alt") or f"{site['name']} — {site['tagline']}"
+
     common = {
         "SITE_NAME": site["name"],
         "SITE_TITLE": site["title"],
@@ -357,6 +702,11 @@ def build():
         "FOOTER_NOTE": site.get("footer_note", ""),
         "NAV": nav_html(site),
         "EXTRA_HEAD": site.get("extra_head", ""),
+        # SEO: robots default, social image, empty JSON-LD unless a page sets it
+        "ROBOTS": DEFAULT_ROBOTS,
+        "OG_IMAGE": html.escape(og_image, quote=True),
+        "OG_IMAGE_ALT": html.escape(og_image_alt, quote=True),
+        "JSONLD": "",
     }
 
     # ---- home ----
@@ -377,34 +727,43 @@ def build():
       {latest}
       </div>
     </section>"""
+    home_title = _smart_trim(site["title"], TITLE_LIMIT)
+    home_desc = _smart_description(site["description"], DESC_LIMIT)
     write(
         DIST / "index.html",
         fill(
             base_tpl,
             dict(
                 common,
-                TITLE=site["title"],
-                DESCRIPTION=site["description"],
+                TITLE=html.escape(home_title, quote=True),
+                DESCRIPTION=html.escape(home_desc, quote=True),
                 CANONICAL=origin + "/",
                 OG_TYPE="website",
-                PAGE_TITLE=site.get("headline", site["title"]),
+                PAGE_TITLE=html.escape(site.get("headline", site["title"]), quote=True),
                 CONTENT=home_content,
                 BODY_CLASS="home",
                 NAV=nav_html(site, "/"),
+                JSONLD=home_jsonld(site, origin),
             ),
         ),
     )
 
     # ---- posts index ----
     all_posts = "\n".join(post_card(p, site) for p in posts)
+    blog_raw_title = site.get("blog_title") or "All guides"
+    blog_title = page_title(blog_raw_title, site)
+    blog_desc = _smart_description(
+        site.get("blog_description") or f"Every guide published on {site['name']}, newest first — each one checked against official sources and dated.",
+        DESC_LIMIT,
+    )
     write(
         DIST / "blog" / "index.html",
         fill(
             base_tpl,
             dict(
                 common,
-                TITLE=f"All guides | {site['title']}",
-                DESCRIPTION=f"Every guide published on {site['name']}.",
+                TITLE=html.escape(blog_title, quote=True),
+                DESCRIPTION=html.escape(blog_desc, quote=True),
                 CANONICAL=origin + "/blog/",
                 OG_TYPE="website",
                 PAGE_TITLE="All guides",
@@ -418,6 +777,7 @@ def build():
     </div>""",
                 BODY_CLASS="blog",
                 NAV=nav_html(site, "/blog/"),
+                JSONLD=collection_jsonld(origin, origin + "/blog/", blog_title, blog_desc),
             ),
         ),
     )
@@ -425,12 +785,15 @@ def build():
     # ---- individual posts ----
     for idx, post in enumerate(posts):
         tags = "".join(f'<span class="tag">{html.escape(t)}</span>' for t in post.get("tags", []))
-        related = [p for p in posts if p["slug"] != post["slug"]][:2]
+        related = related_posts(post, posts, 3)
         related_html = ""
         if related:
             related_html = (
                 '<aside class="related"><h2>Keep reading</h2><ul>'
-                + "".join(f'<li><a href="/blog/{p["slug"]}/">{html.escape(p["title"])}</a></li>' for p in related)
+                + "".join(
+                    f'<li><a href="/blog/{p["slug"]}/">{html.escape(p.get("seo_title") or _smart_trim(p["title"], 70))}</a></li>'
+                    for p in related
+                )
                 + "</ul></aside>"
             )
         ebook_html = ebook_callout(site)
@@ -448,37 +811,45 @@ def build():
       {ebook_html}{related_html}
       <p class="disclosure-note">{site.get('disclosure_short','')}</p>
     </article>"""
+        post_url = f"{origin}/blog/{post['slug']}/"
+        post_headline = _smart_trim(post.get("seo_title") or post["title"], HEADLINE_LIMIT)
+        post_desc = page_description(post, site)
+        post_title = page_title(post.get("seo_title") or post["title"], site)
         write(
             DIST / "blog" / post["slug"] / "index.html",
             fill(
                 base_tpl,
                 dict(
                     common,
-                    TITLE=f"{post['title']} | {site['title']}",
-                    DESCRIPTION=post.get("description", site["description"]),
-                    CANONICAL=f"{origin}/blog/{post['slug']}/",
+                    TITLE=html.escape(post_title, quote=True),
+                    DESCRIPTION=html.escape(post_desc, quote=True),
+                    CANONICAL=post_url,
                     OG_TYPE="article",
-                    PAGE_TITLE=post["title"],
+                    PAGE_TITLE=html.escape(post_headline, quote=True),
                     CONTENT=content,
                     BODY_CLASS="post",
                     NAV=nav_html(site, "/blog/"),
+                    JSONLD=post_jsonld(site, origin, post, post_url, post_headline, post_desc, og_image),
                 ),
             ),
         )
 
     # ---- static pages ----
     for page in pages:
+        page_url = f"{origin}/{page['slug']}/"
+        page_title_val = page_title(page["title"], site)
+        page_desc_val = page_description(page, site)
         write(
             DIST / page["slug"] / "index.html",
             fill(
                 base_tpl,
                 dict(
                     common,
-                    TITLE=f"{page['title']} | {site['title']}",
-                    DESCRIPTION=page.get("description", site["description"]),
-                    CANONICAL=f"{origin}/{page['slug']}/",
+                    TITLE=html.escape(page_title_val, quote=True),
+                    DESCRIPTION=html.escape(page_desc_val, quote=True),
+                    CANONICAL=page_url,
                     OG_TYPE="website",
-                    PAGE_TITLE=page["title"],
+                    PAGE_TITLE=html.escape(page["title"], quote=True),
                     CONTENT=f"""
     <section class="page-head">
       <h1>{html.escape(page['title'])}</h1>
@@ -488,6 +859,13 @@ def build():
     </div>""",
                     BODY_CLASS="page",
                     NAV=nav_html(site, f"/{page['slug']}/"),
+                    JSONLD=page_jsonld(
+                        origin,
+                        page_url,
+                        _smart_trim(page["title"], HEADLINE_LIMIT),
+                        page_desc_val,
+                        [("Home", f"{origin}/"), (page["title"], page_url)],
+                    ),
                 ),
             ),
         )
@@ -499,11 +877,12 @@ def build():
             base_tpl,
             dict(
                 common,
-                TITLE=f"Page not found | {site['title']}",
+                TITLE=html.escape(page_title("Page not found", site), quote=True),
                 DESCRIPTION="That page does not exist.",
                 CANONICAL=origin + "/404.html",
                 OG_TYPE="website",
                 PAGE_TITLE="Page not found",
+                ROBOTS="noindex, follow",
                 CONTENT="""
     <section class="page-head">
       <h1>This page has moved on</h1>
@@ -517,14 +896,16 @@ def build():
     )
 
     # ---- sitemap ----
-    urls = [(origin + "/", "1.0"), (origin + "/blog/", "0.8")]
+    latest_date = posts[0].get("date", "") if posts else ""
+    urls = [(origin + "/", "1.0", latest_date), (origin + "/blog/", "0.8", latest_date)]
     for page in pages:
-        urls.append((f"{origin}/{page['slug']}/", "0.6"))
+        urls.append((f"{origin}/{page['slug']}/", "0.6", page.get("date") or page.get("updated") or ""))
     for post in posts:
-        urls.append((f"{origin}/blog/{post['slug']}/", "0.9"))
+        urls.append((f"{origin}/blog/{post['slug']}/", "0.9", post.get("date", "")))
     sitemap = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    for loc, priority in urls:
-        sitemap.append(f"  <url><loc>{loc}</loc><changefreq>weekly</changefreq><priority>{priority}</priority></url>")
+    for loc, priority, lastmod in urls:
+        lastmod_xml = f"<lastmod>{lastmod}</lastmod>" if lastmod else ""
+        sitemap.append(f"  <url><loc>{loc}</loc>{lastmod_xml}<changefreq>weekly</changefreq><priority>{priority}</priority></url>")
     sitemap.append("</urlset>")
     write(DIST / "sitemap.xml", "\n".join(sitemap) + "\n")
 
