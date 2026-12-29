@@ -15,6 +15,8 @@ thailand, bangkok, 2027, phuket, 2026, chiang mai, suvarnabhumi, bus, weather, m
 
 ## Key guides
 
+- [Shopping in Thailand 2026/27: Chatuchak, MBK, ICONSIAM, King Power Duty-Free and Thailand Post](https://ones4u.github.io/thailand-practical-guide/blog/thailand-shopping-markets-chatuchak-mbk-duty-free-thailand-post-shipping-2026-27/): Chatuchak hours, Bangkok malls, King Power airport pickup, Buddha-image and antique export licences, ivory and counterfeit rules, Thailand Post EMS rates.
+- [Renting in Thailand 2026/27: Leases, Deposits, Electricity and Water Bills, TM.30](https://ones4u.github.io/thailand-practical-guide/blog/renting-in-thailand-2026-27-lease-deposits-electricity-water-bills-tm30-short-term-rules/): The standard lease, deposits, utility bills, the TM.30 report and the 30-day line for short-term rentals.
 - [Thailand Cost of Living and Money 2026/27](https://ones4u.github.io/thailand-practical-guide/blog/thailand-cost-of-living-money-guide-2026-27-bangkok-chiang-mai-phuket-budget-bank-account-foreign-income-tax/): What it really costs to live in Thailand in 2026/27, built from Thai official data rather than guesswork.
 - [Healthcare in Thailand 2026/27](https://ones4u.github.io/thailand-practical-guide/blog/thailand-healthcare-emergencies-hospitals-pharmacies-insurance-2026-27-1669-1155-dengue-rabies/): How medical care works for visitors to Thailand in 2026/27, checked against the Thai Ministry of Public Health.
 - [Our New 2027 Companion Ebook: Korea, Japan & Thailand Practical Travel Guide](https://ones4u.github.io/thailand-practical-guide/blog/thailand-practical-guide-2027-ebook-announcement-korea-japan-thailand-travel-guide/): An announcement from the Thailand Practical Guide team: we have published our own 2027 companion book.
@@ -42,7 +44,7 @@ thailand, bangkok, 2027, phuket, 2026, chiang mai, suvarnabhumi, bus, weather, m
 - Sitemap: https://ones4u.github.io/thailand-practical-guide/sitemap.xml
 - Contact: contact@ones4u.github.io
 - Language: English (en)
-- Guides are published daily; the newest guide is dated 2026-12-28.
+- Guides are published daily; the newest guide is dated 2026-12-29.
 
 ## Citation
 
