@@ -15,6 +15,7 @@ thailand, bangkok, 2027, phuket, 2026, chiang mai, suvarnabhumi, bus, weather, m
 
 ## Key guides
 
+- [Northern Thailand 2026/27: Chiang Rai, Pai, Mae Hong Son and Sukhothai by Train, Bus and Van](https://ones4u.github.io/thailand-practical-guide/blog/northern-thailand-2026-27-chiang-rai-pai-mae-hong-son-sukhothai-train-bus-van-fares-temples/): Bangkok–Chiang Mai sleeper fares, Green Bus to Chiang Rai, Pai and Mae Hong Son vans (no scheduled flights), Sukhothai Historical Park fees and the February–April smoke season.
 - [Thailand After Dark 2026/27: Muay Thai Stadiums, Night Markets, Rooftop Bars and Shows](https://ones4u.github.io/thailand-practical-guide/blog/thailand-muay-thai-night-markets-rooftop-bars-shows-2026-27-rajadamnern-lumpinee-jodd-fairs-chiang-mai-mahanakhon-calypso/): Rajadamnern and Lumpinee fight nights and ticket prices, the markets still open, rooftop bar dress codes and IDs, Calypso Cabaret, and what has closed.
 - [Eating Out in Thailand 2026/27: Street Food, Service Charge, 7% VAT, Alcohol Hours, Allergens and Hygiene Marks](https://ones4u.github.io/thailand-practical-guide/blog/thailand-eating-out-2026-27-alcohol-hours-service-charge-vat-allergens-hygiene-street-food/): Thailand dining 2026/27: alcohol 11:00–24:00 and five dry days in 2027, age 20, '++' = 17.7%, service charge must be shown, 10 allergen groups on packaged food, SAN and SAN Plus hygiene.
 - [Shopping in Thailand 2026/27: Chatuchak, MBK, ICONSIAM, King Power Duty-Free and Thailand Post](https://ones4u.github.io/thailand-practical-guide/blog/thailand-shopping-markets-chatuchak-mbk-duty-free-thailand-post-shipping-2026-27/): Chatuchak hours, Bangkok malls, King Power airport pickup, Buddha-image and antique export licences, ivory and counterfeit rules, Thailand Post EMS rates.
@@ -46,7 +47,7 @@ thailand, bangkok, 2027, phuket, 2026, chiang mai, suvarnabhumi, bus, weather, m
 - Sitemap: https://ones4u.github.io/thailand-practical-guide/sitemap.xml
 - Contact: contact@ones4u.github.io
 - Language: English (en)
-- Guides are published daily; the newest guide is dated 2026-12-30.
+- Guides are published daily; the newest guide is dated 2026-12-31.
 
 ## Citation
 
